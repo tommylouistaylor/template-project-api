@@ -1,0 +1,25 @@
+# questions
+summary:
+    type: str
+    help: Summarise the project in one line?
+
+port:
+  type: int
+  help: Which port will the app run on?
+
+_exclude:
+  - "README_DEV.md"
+
+_tasks:
+  # check git SSH setup
+  - git ls-remote git@github.eloko.co.uk:ORG4/authentication.git > /dev/null
+  # initialise git
+  - git init --initial-branch main
+  # create a virtual environment with uv
+  - make venv
+  # install the requirements
+  - make get-wheels
+  - make install-wheels
+  - make install
+  # install dev requirements
+  - make install-dev

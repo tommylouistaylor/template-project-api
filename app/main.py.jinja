@@ -1,0 +1,114 @@
+"""FastAPI app"""
+from authentication import (  # type: ignore
+    OAuth2Middleware,
+    decode_jwt,
+    decrypt_token,
+)
+from fastapi import FastAPI, Request
+from fastapi.openapi.docs import (
+    get_swagger_ui_html,
+    get_swagger_ui_oauth2_redirect_html,
+)
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from jwt import DecodeError
+
+from app.api.v1.router import api_router as api_router_v1
+from app.core.config_app import AUTH_TYPE, DOCKER_TAG, ROOT_PATH
+from app.core.config_logging import logger
+
+
+def add_auth_middleware(app: FastAPI, auth_type: str | None) -> FastAPI:
+    """Add middleware if auth type set to oauth2"""
+    if auth_type == "oauth2":
+        app.add_middleware(OAuth2Middleware)
+
+    return app
+
+
+app = FastAPI(
+    title="{{_folder_name}}",
+    summary="{{summary}}",
+    version=DOCKER_TAG or "develop",
+    root_path=ROOT_PATH or "",
+    docs_url=None,
+    redoc_url=None,
+)
+
+app.include_router(api_router_v1, prefix="/api/v1")
+app.mount("/static", StaticFiles(directory="static"), name="static")
+app = add_auth_middleware(app=app, auth_type=AUTH_TYPE)
+
+logger.info("%s initialised.", app.title)
+
+
+@app.middleware("http")
+async def log_request(request: Request, call_next):  # type: ignore
+    """Log each request to the server"""
+    # Handle Logging
+    username = ""
+    # get the username if logged in
+    token = request.headers.get("Authorization", None)
+    if not token:
+        try:
+            token = decrypt_token(request.cookies.get("SESSION_ID", ""))
+        except Exception:  # pylint:disable=broad-exception-caught
+            token = None
+    if token and AUTH_TYPE == "oauth2":
+        try:
+            if " " in token:
+                token = token.split(" ")[1]
+            # get the username whethor or not the token is still valid
+            jwt_decoded = decode_jwt(token.encode("utf-8"), verify_expired=False)
+            username = jwt_decoded.get("preferred_username")
+        # allow errors to ensure the request is logged
+        except DecodeError as error:
+            logger.error("Error decoding JWT: %s", str(error))
+        except Exception as error:  # pylint:disable=broad-exception-caught
+            logger.error(error)
+    # format the base URL
+    base_url: str = str(request.base_url)
+    base_url = base_url[:-1] if base_url.endswith("/") else base_url
+    logger.info(
+        str(
+            f"{request.method} {base_url} {request.path_params} {request.query_params} {username}"  # noqa: E501
+        ).strip()
+    )
+    response = await call_next(request)
+    return response
+
+
+@app.get("/docs", include_in_schema=False)
+async def custom_swagger_ui_html(request: Request):  # type: ignore
+    """Return the Swagger UI Docs"""
+    root_path = request.scope.get("root_path", "")
+    root_path2 = root_path + root_path
+    return get_swagger_ui_html(
+        openapi_url=root_path + app.openapi_url,
+        title=app.title + " - Swagger UI",
+        oauth2_redirect_url=root_path + app.swagger_ui_oauth2_redirect_url,
+        swagger_js_url=root_path2 + "/static/swagger-ui-bundle.js",
+        swagger_css_url=root_path2 + "/static/swagger-ui.css",
+        swagger_favicon_url=root_path2 + "/static/favicon.png",
+    )
+
+
+@app.get(app.swagger_ui_oauth2_redirect_url, include_in_schema=False)  # type: ignore
+async def swagger_ui_redirect():  # type: ignore
+    """Call the Swagger UI redirect function"""
+    return get_swagger_ui_oauth2_redirect_html()
+
+
+@app.get("/")
+async def root(request: Request) -> HTMLResponse:
+    """Root path"""
+    root_path = request.scope.get("root_path")
+    return HTMLResponse(
+        f"The API is running. View the documentation at <a href='{root_path}/docs'>/docs</a>"  # noqa: E501
+    )
+
+
+@app.get("/health")
+async def health() -> dict:
+    """Return the health of the app"""
+    return {"status": "up", "version": app.version}

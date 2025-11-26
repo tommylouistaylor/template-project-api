@@ -1,0 +1,7 @@
+.git/
+*.tar.gz
+*venv/
+
+certs/
+models/
+traefik/
