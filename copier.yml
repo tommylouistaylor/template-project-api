@@ -1,16 +1,22 @@
 # questions
 project_name:
-    type: str
-    help: "What is the project name? Default: directory name"
-    default: "{{ _folder_name }}"
+  type: str
+  help: "What is the project name? Default: directory name"
+  default: "{{ _folder_name }}"
 
 summary:
-    type: str
-    help: Summarise the project in one line?
+  type: str
+  help: Summarise the project in one line?
 
 port:
   type: int
   help: Which port will the app run on?
+
+include_example_endpoint:
+  type: bool
+  help: Include an example endpoint for testing
+  default: True
+
 
 _exclude:
   - "copier.yaml"
@@ -22,6 +28,10 @@ _exclude:
   - ".DS_Store"
   - ".svn"
   - "README_DEV.md"
+  - "readme_images"
+  - "{% if not include_example_endpoint %}app/api/v1/routers/example_item.py{% endif %}"
+  - "{% if not include_example_endpoint %}app/models/schemas/example_item{% endif %}"
+  - "{% if not include_example_endpoint %}tests/api/v1/routers/test_example_item.py{% endif %}"
 
 _tasks:
   # check git SSH setup
@@ -38,6 +48,9 @@ _tasks:
     when: "{{ _copier_operation == 'copy' }}"
   # install dev requirements on copy only
   - command: make install-dev
+    when: "{{ _copier_operation == 'copy' }}"
+  # run linting
+  - command: make lint
     when: "{{ _copier_operation == 'copy' }}"
   # commit git changes on copy only
   - command: git init --initial-branch main
