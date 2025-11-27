@@ -8,15 +8,21 @@ port:
   help: Which port will the app run on?
 
 _exclude:
-  - "README_DEV.md"
+  - ["copier.yaml", "copier.yml", "~*", "*.py[co]", "__pycache__", ".git", ".DS_Store", ".svn", "README_DEV.md"]
 
 _tasks:
   # check git SSH setup
   - git ls-remote git@github.eloko.co.uk:ORG4/authentication.git > /dev/null
-  # initialise git
-  - git init --initial-branch main
-  # create a virtual environment with uv
-  - make venv
+  # commit git changes on copy only
+  - command: git init --initial-branch main
+    when: "{{ _copier_operation == 'copy' }}" 
+  - command: git add .
+    when: "{{ _copier_operation == 'copy' }}"
+  - command: git commit -m "initial commit"
+    when: "{{ _copier_operation == 'copy' }}"
+  # create a virtual environment with uv on copy only
+  - command: make venv
+    when: "{{ _copier_operation == 'copy' }}"
   # install the requirements
   - make get-wheels
   - make install-wheels
