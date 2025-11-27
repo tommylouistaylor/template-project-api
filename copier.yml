@@ -1,4 +1,9 @@
 # questions
+project_name:
+    type: str
+    help: "What is the project name? Default: directory name"
+    default: "{{ _folder_name }}"
+
 summary:
     type: str
     help: Summarise the project in one line?

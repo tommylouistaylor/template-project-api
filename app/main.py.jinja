@@ -27,7 +27,7 @@ def add_auth_middleware(app: FastAPI, auth_type: str | None) -> FastAPI:
 
 
 app = FastAPI(
-    title="{{_folder_name}}",
+    title="{{project_name}}",
     summary="{{summary}}",
     version=DOCKER_TAG or "develop",
     root_path=ROOT_PATH or "",

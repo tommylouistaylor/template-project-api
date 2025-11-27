@@ -1,4 +1,4 @@
-## {{ _folder_name | replace('-', ' ') | upper }}
+## {{ project_name | replace('-', ' ') | upper }}
 
 ## Table of contents
 
@@ -10,11 +10,11 @@
   1. [Project description](#project-description)
   1. [Who this project is for](#who-this-project-is-for)
   1. [Project dependencies](#project-dependencies)
-  1. [Instructions for using {{_folder_name}}  ](#instructions-for-using-{{_folder_name}})\
-    - [Install {{_folder_name}}](#install-{{_folder_name}})\
-    - [Configure {{_folder_name}}  ](#configure-{{_folder_name}})\
-    - [Run {{_folder_name}}  ](#run-{{_folder_name}})\
-    - [Troubleshoot {{_folder_name}}](#troubleshoot-{{_folder_name}})
+  1. [Instructions for using {{project_name}}  ](#instructions-for-using-{{project_name}})\
+    - [Install {{project_name}}](#install-{{project_name}})\
+    - [Configure {{project_name}}  ](#configure-{{project_name}})\
+    - [Run {{project_name}}  ](#run-{{project_name}})\
+    - [Troubleshoot {{project_name}}](#troubleshoot-{{project_name}})
   1. [Contributing guidelines](#contributing-guidelines)
   1. [Additional documentation](#additional-documentation)
   1. [How to get help](#how-to-get-help)
@@ -25,7 +25,7 @@
 
 *The project description is the most critical part of your README. Describe what the project does and explain why a user should care about your project. Avoid describing any languages, technologies, or tools that were used in the creation of your project until after you have given a strong description on why the user should engage with the project. In some cases, you may want to specify any project limitations or when a user would not want to use the project.*
 
-[🔼 Back to top](#{{_folder_name}})
+[🔼 Back to top](#{{project_name}})
 
 ## Who this project is for
 
@@ -33,7 +33,7 @@
 
 * This project is intended for {target user} that want to {user objective}
 
-[🔼 Back to top](#{{_folder_name}})
+[🔼 Back to top](#{{project_name}})
 
 ## Project dependencies
 
@@ -45,13 +45,13 @@
 | Docker | >=28.4 | Use Docker Desktop if developing with WSL |
 | make | >=4.4 | Recommend using a package manager e.g. `dnf`, `apt` to install |
 
-[🔼 Back to top](#{{_folder_name}})
+[🔼 Back to top](#{{project_name}})
 
-## Instructions for using {{_folder_name}}
+## Instructions for using {{project_name}}
 
 *Include clear instructions to help a user understand how to use your project. Instructions are procedural steps that are typically formatted in an ordered list. Start each instruction with a verb.*
 
-### Install {{_folder_name}}
+### Install {{project_name}}
 
 #### Local development
 
@@ -71,7 +71,7 @@ Run `make` command in a terminal:
 make build-dev | make build-prod
 ```
 
-### Configure {{_folder_name}}
+### Configure {{project_name}}
 
 Create and populate a .env file from the project root:  
 ```
@@ -96,7 +96,7 @@ Edit the environment variables:
 | CERTFILE | path to the certificate file (.crt)| /certs/certificate.crt |
 | KEYFILE | path to the certificate key file (.key)| /certs/certificate.key |
 
-### Run {{_folder_name}}
+### Run {{project_name}}
 
 #### Local development
 
@@ -131,7 +131,7 @@ Navigate to http://localhost:8000
 Requires certificates to enable HTTPS connections.  
 Navigate to https://localhost:8000
 
-### Troubleshoot {{_folder_name}}
+### Troubleshoot {{project_name}}
 
 #### Linting & Testing
 
@@ -148,19 +148,19 @@ Self-signed certificates can be used to test the API with HTTPS. Never deploy se
 make certs
 ```
 
-[🔼 Back to top](#{{_folder_name}})
+[🔼 Back to top](#{{project_name}})
 
 ## Contributing guidelines
 
 *Provide clear instructions on how users can contribute to the project by linking to your contributing guidelines document or by embedding the guidelines in your README.*
 
 * This API has been built and tested using a Linux OS
-* Feature requests: Create a feature request at [Issues](https://github.eloko.co.uk/ORG4/{{_folder_name}}/issues)
-* User Stories: Create a user story at [Issues](https://github.eloko.co.uk/ORG4/{{_folder_name}}/issues)
+* Feature requests: Create a feature request at [Issues](https://github.eloko.co.uk/ORG4/{{project_name}}/issues)
+* User Stories: Create a user story at [Issues](https://github.eloko.co.uk/ORG4/{{project_name}}/issues)
 * All changes must be reviewed and merged into `main` via a Pull request
 * All environment variables read into the application by `os.getenv()` are called from `config.py`
 
-[🔼 Back to top](#{{_folder_name}})
+[🔼 Back to top](#{{project_name}})
 
 ## Additional documentation
 
@@ -168,13 +168,13 @@ make certs
 
 Guides available at [ORG4/docs](https://github.eloko.co.uk/ORG4/docs)
 
-[🔼 Back to top](#{{_folder_name}})
+[🔼 Back to top](#{{project_name}})
 
 ## How to get help
 
 *Provide guidance for users seeking assistance by including links and brief descriptions.*
 
 * Slack or Teams channels
-* Create an [issue](https://github.eloko.co.uk/ORG4/{{_folder_name}}/issues) in GitHub and label as a bug
+* Create an [issue](https://github.eloko.co.uk/ORG4/{{project_name}}/issues) in GitHub and label as a bug
 
-[🔼 Back to top](#{{_folder_name}})
+[🔼 Back to top](#{{project_name}})

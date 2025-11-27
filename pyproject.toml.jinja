@@ -1,5 +1,5 @@
 [project]
-name = "{{_folder_name}}"
+name = "{{project_name}}"
 dynamic = ["version"]
 requires-python = ">=3.13"
 
@@ -27,6 +27,7 @@ test = [
 ]
 
 [tool.uv.sources]
+dbsearch = { path = "./wheels/dbsearch-0.0.0.dev0-py3-none-any.whl" }
 fastapi-app-authentication = { path = "./wheels/fastapi_app_authentication-0.0.0.dev0-py3-none-any.whl" }
 
 [tool.setuptools]

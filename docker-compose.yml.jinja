@@ -1,7 +1,7 @@
 services:
   app:
-    image: {{_folder_name}}:dev
-    container_name: {{_folder_name}}
+    image: {{project_name}}:dev
+    container_name: {{project_name}}
     ports:
       - {{port}}:{{port}}
     env_file:
