@@ -28,6 +28,7 @@ _exclude:
   - ".DS_Store"
   - ".svn"
   - "README_DEV.md"
+  - "template-ci.yml"
   - "readme_images"
   - "{% if not include_example_endpoint %}app/api/v1/routers/example_item.py{% endif %}"
   - "{% if not include_example_endpoint %}app/models/schemas/example_item{% endif %}"
