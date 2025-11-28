@@ -1,3 +1,4 @@
+{% raw %}
 name: Python App CI
 
 on:
@@ -70,3 +71,4 @@ jobs:
       run : |
         curl -sSfL https://get.anchore.io/grype | sudo sh -s -- -b /usr/local/bin
         grype file:requirements.txt
+{% endraw %}

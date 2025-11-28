@@ -1,3 +1,4 @@
+
 name: Template CI
 
 on:
@@ -48,14 +49,22 @@ jobs:
         name: dbsearch-0.0.0.dev0-py3-none-any.whl
         path: ./wheels
 
-    - name: Install dependencies
+    - name: Install copier dependencies
       run: |
         python -m pip install --upgrade pip
         pip install uv
         uv tool install copier
+
+    - name: Create test-api
+      run: |
+        copier copy --trust . ../test-api
+
+    - name: Install dependencies
+      run: |
         pip install ./wheels/*
         pip install .
         pip install --group dev
+      working-directory: ../test-api
 
     - name: Lint with ruff
       run: |
