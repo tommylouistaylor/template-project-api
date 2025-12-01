@@ -35,19 +35,19 @@ jobs:
 
     - name: setup wheels directory
       run: |
-        mkdir wheels
+        mkdir -p ../test-api/wheels
 
     - name: Download auth package
       uses: actions/download-artifact@v3
       with:
         name: fastapi_app_authentication-0.0.0.dev0-py3-none-any.whl
-        path: ./wheels
+        path: ../test-api/wheels
 
     - name: Download dbsearch package
       uses: actions/download-artifact@v3
       with:
         name: dbsearch-0.0.0.dev0-py3-none-any.whl
-        path: ./wheels
+        path: ../test-api/wheels
 
     - name: Install copier dependencies
       run: |
@@ -57,27 +57,29 @@ jobs:
 
     - name: Create test-api
       run: |
-        copier copy --trust . ../test-api
+        /home/runner/.local/bin/copier copy -d 'project_name=test-api' -d 'summary=ci app' -d 'port=8000' -d 'include_example_endpoint=True' --skip-tasks . ../test-api
 
     - name: Install dependencies
       run: |
-        pip install ./wheels/*
-        pip install .
-        pip install --group dev
+        sudo apt update && sudo apt install -y make
+        make venv
+        make install
+        make install-dev
       working-directory: ../test-api
 
     - name: Lint with ruff
       run: |
         # stop the build if there are Python syntax errors or undefined names
-        ruff check
-        ruff format
-        mypy app/ --disallow-untyped-defs --check-untyped-defs
+        make lint
+      working-directory: ../test-api
 
     - name: Test with pytest
       run: |
-        coverage run && coverage report
+        make test
+      working-directory: ../test-api
     
     - name: Scan with grype
       run : |
         curl -sSfL https://get.anchore.io/grype | sudo sh -s -- -b /usr/local/bin
         grype file:requirements.txt
+      working-directory: ../test-api
