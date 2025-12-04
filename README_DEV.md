@@ -84,6 +84,7 @@ Features:
 
 ### update
 - To update an existing project with an updated template, both the template and destination directories must be clean (i.e. no uncommitted changes).
+- When updating a project, it may be a temporary directory, as Copier's update algorithm generates fresh copies using the old and new template versions in temporary locations. As a result, running tasks does not work for the update function (the temporary directory does not have the virtual environment).
 
 ## Contributing guidelines
 

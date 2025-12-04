@@ -53,6 +53,9 @@ _tasks:
   # run linting
   - command: make lint
     when: "{{ _copier_operation == 'copy' }}"
+  # scan for vulnerabilities
+  - command: make scan
+    when: "{{ _copier_operation == 'copy' }}"
   # commit git changes on copy only
   - command: git init --initial-branch main
     when: "{{ _copier_operation == 'copy' }}" 

@@ -83,6 +83,11 @@ install-dev:
 	source $(VENV)/bin/activate
 	uv pip install --group dev
 
+# Scan for vulnerabilities
+scan:
+	curl -sSfL https://get.anchore.io/grype | sudo sh -s -- -b /usr/local/bin
+	grype file:requirements.txt
+
 # Start with Gunicorn (for production, not local dev)
 prod:
 	gunicorn --worker-class uvicorn.workers.UvicornWorker \
