@@ -58,22 +58,43 @@ Features:
     ```
     git clone git@github.eloko.co.uk:ORG4/<project name>.git
     ```
-1. Clone this project to your development environment.  
-    ```
-    git clone git@github.eloko.co.uk:ORG4/template-project-api.git
-    ```
 1. Navigate into the new project directory.  
     ```
     cd <project name>
     ```
 1. Use Copier to copy the template into the new project. Use `--trust` to run the tasks.  
     ```
-    copier copy --trust ../template-project-api/ .
+    copier copy --trust git@github.eloko.co.uk:ORG4/template-project-api.git .
     ```
 1. Update a project with template updates. Use `--defaults` to keep the answers to the previous questions.  
     ```
+    cd <parent directory of project name>
+    copier update --trust --defaults <project name>
     cd <project name>
-    copier update --trust --defaults
+    git add .
+    git commit -m"copier update"
+    ```
+
+## Instructions for developing template-project-api
+1. Clone this project to your development environment.  
+    ```
+    git clone git@github.eloko.co.uk:ORG4/template-project-api.git
+    ```
+1. Pull the latest changes if the template has previously been cloned
+1. Make any changes
+1. Create a local test directory
+    ```
+    cd <parent directory of project name>
+    mkdir test-api && cd test-api
+    ```
+1. Use Copier to copy the local template into the test project. Use `--trust` to run the tasks.  
+    ```
+    copier copy --trust ../template-project-api/ .
+    ```
+1. To test updating the template
+    ```
+    cd <project name>
+    copier update --trust --defaults <project name>
     ```
 
 ## Troubleshooting
@@ -84,7 +105,7 @@ Features:
 
 ### update
 - To update an existing project with an updated template, both the template and destination directories must be clean (i.e. no uncommitted changes).
-- When updating a project, it may be a temporary directory, as Copier's update algorithm generates fresh copies using the old and new template versions in temporary locations. As a result, running tasks does not work for the update function (the temporary directory does not have the virtual environment).
+- When updating a project, it may be a temporary directory, as Copier's update algorithm generates fresh copies using the old and new template versions in temporary locations. As a result, running tasks may not work for the update function. Add the `--skip-tasks` option to run an update.
 
 ## Contributing guidelines
 
