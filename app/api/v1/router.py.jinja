@@ -1,0 +1,9 @@
+"""Group routers to pass to FastAPI"""
+
+from fastapi import APIRouter
+
+{% if include_example_endpoint %}from app.api.v1.routers.example_item import router as example_router{% endif %}
+
+api_router = APIRouter()
+
+{% if include_example_endpoint %}api_router.include_router(example_router, prefix="/example", tags=["Example"]){% endif %}

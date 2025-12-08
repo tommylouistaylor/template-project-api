@@ -1,0 +1,11 @@
+services:
+  app:
+    image: {{project_name}}:dev
+    container_name: {{project_name}}
+    ports:
+      - {{port}}:{{port}}
+    env_file:
+      - .env
+    volumes:
+      - ./certs/certificate.crt:/etc/nginx/certs/certificate.crt:ro
+      - ./certs/certificate.key:/etc/nginx/certs/certificate.key:ro

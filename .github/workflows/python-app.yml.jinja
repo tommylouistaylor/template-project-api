@@ -1,0 +1,74 @@
+{% raw %}
+name: Python App CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+
+  build-auth-package:
+    uses: ORG4/authentication/.github/workflows/python-package.yml@main
+    secrets:
+      GH_PAT_AUTH: ${{ secrets.GH_PAT_AUTH }}
+
+  build-dbsearch-package:
+    uses: ORG4/dbsearch/.github/workflows/python-package.yml@main
+    secrets:
+      GH_PAT_AUTH: ${{ secrets.GH_PAT_AUTH }}
+  
+  build:
+
+    runs-on: 
+      group: Enterprise
+    needs: [build-auth-package, build-dbsearch-package]
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: setup python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
+
+    - name: setup wheels directory
+      run: |
+        mkdir wheels
+
+    - name: Download auth package
+      uses: actions/download-artifact@v3
+      with:
+        name: fastapi_app_authentication-0.0.0.dev0-py3-none-any.whl
+        path: ./wheels
+
+    - name: Download dbsearch package
+      uses: actions/download-artifact@v3
+      with:
+        name: dbsearch-0.0.0.dev0-py3-none-any.whl
+        path: ./wheels
+
+    - name: Install dependencies
+      run: |
+        sudo apt update && sudo apt install -y make
+        python -m pip install --upgrade pip
+        pip install uv
+        make venv
+        make install
+        make install-dev
+
+    - name: Lint with ruff
+      run: |
+        # stop the build if there are Python syntax errors or undefined names
+        make lint
+
+    - name: Test with pytest
+      run: |
+        make test
+    
+    - name: Scan with grype
+      run : |
+        curl -sSfL https://get.anchore.io/grype | sudo sh -s -- -b /usr/local/bin
+        grype file:requirements.txt
+{% endraw %}

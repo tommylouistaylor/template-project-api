@@ -1,0 +1,65 @@
+# questions
+project_name:
+  type: str
+  help: "What is the project name? Default: directory name"
+  default: "{{ _folder_name }}"
+
+summary:
+  type: str
+  help: Summarise the project in one line?
+
+port:
+  type: int
+  help: Which port will the app run on?
+
+include_example_endpoint:
+  type: bool
+  help: Include an example endpoint for testing
+  default: True
+
+
+_exclude:
+  - "copier.yaml"
+  - "copier.yml"
+  - "~*"
+  - "*.py[co]"
+  - "__pycache__"
+  - ".git"
+  - ".DS_Store"
+  - ".svn"
+  - "README_DEV.md"
+  - "template-ci.yml"
+  - "readme_images"
+  - "{% if not include_example_endpoint %}app/api/v1/routers/example_item.py{% endif %}"
+  - "{% if not include_example_endpoint %}app/models/schemas/example_item{% endif %}"
+  - "{% if not include_example_endpoint %}tests/api/v1/routers/test_example_item.py{% endif %}"
+
+_tasks:
+  # check git SSH setup
+  - git ls-remote git@github.eloko.co.uk:ORG4/authentication.git > /dev/null
+  # create a virtual environment with uv on copy only
+  - command: make venv
+    when: "{{ _copier_operation == 'copy' }}"
+  # install the requirements on copy only
+  - command: make get-wheels
+    when: "{{ _copier_operation == 'copy' }}"
+  - command: make install-wheels
+    when: "{{ _copier_operation == 'copy' }}"
+  - command: make install
+    when: "{{ _copier_operation == 'copy' }}"
+  # install dev requirements on copy only
+  - command: make install-dev
+    when: "{{ _copier_operation == 'copy' }}"
+  # run linting
+  - command: make lint
+    when: "{{ _copier_operation == 'copy' }}"
+  # scan for vulnerabilities
+  - command: make scan
+    when: "{{ _copier_operation == 'copy' }}"
+  # commit git changes on copy only
+  - command: git init --initial-branch main
+    when: "{{ _copier_operation == 'copy' }}" 
+  - command: git add .
+    when: "{{ _copier_operation == 'copy' }}"
+  - command: git commit -m "initial copier commit"
+    when: "{{ _copier_operation == 'copy' }}"

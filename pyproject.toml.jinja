@@ -1,0 +1,72 @@
+[project]
+name = "{{project_name}}"
+dynamic = ["version"]
+requires-python = ">=3.13"
+
+dependencies = [
+    "fastapi-app-authentication",
+    "fastapi[standard-no-fastapi-cloud-cli]",
+    "gunicorn",
+    "dotenv",
+]
+
+[dependency-groups]
+dev = [
+  {include-group = "lint"},
+  {include-group = "test"}
+]
+lint = [
+    "mypy",
+    "pylint",
+    "ruff",
+]
+test = [
+    "pytest-asyncio",
+    "pytest-cov",
+    "trio",
+]
+
+[tool.uv.sources]
+dbsearch = { path = "./wheels/dbsearch-0.0.0.dev0-py3-none-any.whl" }
+fastapi-app-authentication = { path = "./wheels/fastapi_app_authentication-0.0.0.dev0-py3-none-any.whl" }
+
+[tool.setuptools]
+packages = ["app"]
+
+[tool.ruff.lint]
+select = [
+    # pycodestyle
+    "E",
+    # Pyflakes
+    "F",
+    # pyupgrade
+    "UP",
+    # flake8-bugbear
+    "B",
+    # flake8-simplify
+    "SIM",
+    # isort
+    "I",
+]
+
+[tool.pytest.ini_options]
+addopts = "--ignore=integration_test.py"
+
+[tool.coverage.run]
+command_line = "-m pytest"
+source = [
+    "app/"
+]
+omit = [
+    "tests/*"
+]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 90
+exclude_also = [
+    "class DbClient",
+    "def user_login",
+    "def post_keycloak",
+    "def get_keycloak"
+]

@@ -1,0 +1,20 @@
+"""Logging for the API"""
+
+import logging
+
+from app.core.config_app import LOGGING_LEVEL
+
+# Remove all handlers associated with the root logger
+for handler in logging.root.handlers[:]:
+    logging.root.removeHandler(handler)
+
+
+# create and configure the logger
+level = getattr(logging, str(LOGGING_LEVEL).upper(), "INFO")
+logging.basicConfig(
+    format="[%(asctime)s]   [%(process)d] [%(levelname)s] %(message)s",
+    level=level,
+)
+
+# setup logger object
+logger = logging.getLogger("{{project_name}}")
