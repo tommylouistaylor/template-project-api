@@ -49,6 +49,13 @@ select = [
     "I",
 ]
 
+[tool.mypy]
+files = [
+    "app/"
+]
+disallow_untyped_defs = true
+check_untyped_defs = true
+
 [tool.pytest.ini_options]
 addopts = "--ignore=integration_test.py"
 

@@ -34,7 +34,7 @@ lint:
 	source $(VENV)/bin/activate
 	uv run ruff check --fix
 	uv run ruff format
-	uv run mypy app/ --disallow-untyped-defs --check-untyped-defs
+	uv run mypy
 
 # Create virtual environment
 venv:
