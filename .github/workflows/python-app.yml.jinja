@@ -14,7 +14,7 @@ jobs:
     secrets:
       GH_PAT_AUTH: ${{ secrets.GH_PAT_AUTH }}
 
-  build-dbsearch-package:
+  build-indexsearch-package:
     uses: ORG4/dbsearch/.github/workflows/python-package.yml@main
     secrets:
       GH_PAT_AUTH: ${{ secrets.GH_PAT_AUTH }}
@@ -23,7 +23,7 @@ jobs:
 
     runs-on: 
       group: Enterprise
-    needs: [build-auth-package, build-dbsearch-package]
+    needs: [build-auth-package, build-indexsearch-package]
 
     steps:
     - uses: actions/checkout@v4
@@ -43,10 +43,10 @@ jobs:
         name: fastapi_app_authentication-0.0.0.dev0-py3-none-any.whl
         path: ./wheels
 
-    - name: Download dbsearch package
+    - name: Download indexsearch package
       uses: actions/download-artifact@v3
       with:
-        name: dbsearch-0.0.0.dev0-py3-none-any.whl
+        name: indexsearch-0.0.0.dev0-py3-none-any.whl
         path: ./wheels
 
     - name: Install dependencies
