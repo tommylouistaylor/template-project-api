@@ -93,9 +93,12 @@ Features:
     ```
 1. To test updating the template
     ```
-    cd <project name>
     copier update --trust --defaults <project name>
     ```
+    OR
+   ```
+   cd <project name>
+   copier update --trust --defaults .
 
 ## Troubleshooting
 
