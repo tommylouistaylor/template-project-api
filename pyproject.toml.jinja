@@ -8,6 +8,7 @@ dependencies = [
     "fastapi[standard-no-fastapi-cloud-cli]",
     "gunicorn",
     "dotenv",
+    {% if use_db_client %}"httpx",{{ "\n"  }}{% endif -%}
 ]
 
 [dependency-groups]
@@ -27,7 +28,6 @@ test = [
 ]
 
 [tool.uv.sources]
-dbsearch = { path = "./wheels/dbsearch-0.0.0.dev0-py3-none-any.whl" }
 fastapi-app-authentication = { path = "./wheels/fastapi_app_authentication-0.0.0.dev0-py3-none-any.whl" }
 
 [tool.setuptools]
@@ -72,7 +72,6 @@ omit = [
 show_missing = true
 fail_under = 90
 exclude_also = [
-    "class DbClient",
     "def user_login",
     "def post_keycloak",
     "def get_keycloak"

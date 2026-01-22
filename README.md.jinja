@@ -95,6 +95,12 @@ Edit the environment variables:
 | **SSL** |
 | CERTFILE | path to the certificate file (.crt)| /certs/certificate.crt |
 | KEYFILE | path to the certificate key file (.key)| /certs/certificate.key |
+{%- if use_db_client %}
+**Indexsearch API**
+| DB_CLIENT_PROTOCOL | https or https | https |
+| DB_CLIENT_HOST | DB Client hostname | localhost |
+| DB_CLIENT_PORT | Db Client port | 8011 |
+{%- endif %}
 
 ### Run {{project_name}}
 

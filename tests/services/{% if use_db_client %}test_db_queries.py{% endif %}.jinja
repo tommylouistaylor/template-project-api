@@ -1,0 +1,41 @@
+"""Test db_queries"""
+
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+
+from app.services.db_queries import DbCalls
+
+
+class TestDbCalls:
+    @patch("app.services.db_queries.ag")
+    def test_init(self, mock_ag):
+        """Assert the class initialises correctly"""
+        db_calls = DbCalls()
+
+        assert db_calls._client == mock_ag.http_async_client
+        assert db_calls._api_version == "v1"
+
+    @pytest.mark.asyncio
+    async def test_count(self):
+        """Assert count called correctly"""
+        mock_client = AsyncMock()
+        mock_client.post = AsyncMock(return_value=MagicMock())
+        db_calls = DbCalls(client=mock_client)
+
+        await db_calls.count(index="test-index")
+
+        mock_client.post.assert_called_with("/api/v1/client/count?index=test-index")
+
+    @pytest.mark.asyncio
+    async def test_search(self):
+        """Assert search called correctly"""
+        mock_client = AsyncMock()
+        mock_client.post = AsyncMock(return_value=MagicMock())
+        db_calls = DbCalls(client=mock_client)
+
+        await db_calls.search(index="test-index")
+
+        mock_client.post.assert_called_with(
+            "/api/v1/client/search?index=test-index", json={}
+        )
