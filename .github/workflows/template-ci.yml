@@ -46,7 +46,7 @@ jobs:
 
     - name: Create test-api
       run: |
-        /home/runner/.local/bin/copier copy -d 'project_name=test-api' -d 'summary=ci app' -d 'port=8000' -d 'include_example_endpoint=True' --skip-tasks . ../test-api
+        /home/runner/.local/bin/copier copy -d 'project_name=test-api' -d 'summary=ci app' -d 'port=8000' -d 'use_db_client=True' -d 'include_example_endpoint=True' --skip-tasks . ../test-api
 
     - name: Install dependencies
       run: |
