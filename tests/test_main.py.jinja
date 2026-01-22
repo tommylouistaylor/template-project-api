@@ -5,11 +5,39 @@ from unittest.mock import AsyncMock, MagicMock, Mock, patch
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import add_auth_middleware, app, log_request
+from app.main import add_auth_middleware, app,{%- if use_db_client %} dbclient_connection_test, {% endif -%}log_request
 
 client = TestClient(app)
 
 
+{% if use_db_client -%}
+class TestDbConnectionTest:
+    """Test the dbclient_connection_test function"""
+
+    @pytest.mark.asyncio
+    @patch("app.main.sleep")
+    async def test_dbclient_connection_test(self, _, caplog):
+        """Assert the client can connect when the db comes online"""
+        client = AsyncMock()
+        client.get.side_effect = [ValueError(), None]
+        await dbclient_connection_test(db_client=client)
+
+        assert "Connection to the database client failed" in caplog.text
+
+
+class TestLifespan:
+    """Test the lifespan event"""
+
+    @patch("app.main.dbclient_connection_test", new_callable=AsyncMock)
+    def test_lifespan(self, _):
+        """Assert the lifespan event yields correctly"""
+        with TestClient(app) as client:
+            response = client.get("/health")
+
+            assert response.status_code == 200
+
+
+{% endif -%}
 class TestAddAuthMiddleware:
     """Test the add_auth_middleware function"""
 
