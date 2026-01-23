@@ -8,11 +8,17 @@ load_dotenv()
 
 
 # app
+TIMEOUT: int = int(os.getenv("TIMEOUT", 30))
 DOCKER_TAG: str | None = os.getenv("DOCKER_TAG")
 LOGGING_LEVEL: str | None = os.getenv("LOGGING_LEVEL")
 ROOT_PATH: str | None = os.getenv("PROXY_PATH")
 AUTH_TYPE: str = os.getenv("AUTH_TYPE", "").lower()  # oauth2 or basic
-
+{% if use_db_client %}
+# Indexsearch API
+DB_CLIENT_PROTOCOL: str = os.getenv("DB_CLIENT_PROTOCOL", "https")
+DB_CLIENT_HOST: str = os.getenv("DB_CLIENT_HOST", "localhost")
+DB_CLIENT_PORT: int = int(os.getenv("DB_CLIENT_PORT", "8011"))
+{% endif -%}
 
 # SSL requests. Set to False for local dev with self-signed certs.
 # Always set to True for PROD.

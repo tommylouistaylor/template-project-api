@@ -49,10 +49,6 @@ get-wheels:
 	if [ ! -d "$$DIR" ]; then
 		git clone git@github.eloko.co.uk:ORG4/authentication.git "$$DIR"
 	fi
-# 	DIR="../dbsearch"
-# 	if [ ! -d "$$DIR" ]; then
-# 		git clone git@github.eloko.co.uk:ORG4/dbsearch.git "$$DIR"
-# 	fi
 
 # Install wheels
 install-wheels:
@@ -62,12 +58,8 @@ install-wheels:
 	cd ../authentication
 	uv build
 	cd -
-# 	cd ../dbsearch
-# 	uv build
-# 	cd -
 	mkdir -p wheels
 	cp ../authentication/dist/fastapi_app_authentication-0.0.0.dev0-py3-none-any.whl wheels/
-# 	cp ../dbsearch/dist/dbsearch-0.0.0.dev0-py3-none-any.whl wheels/
 	
 # Install dependencies
 install:

@@ -12,6 +12,11 @@ port:
   type: int
   help: Which port will the app run on?
 
+use_db_client:
+  type: bool
+  help: Will this project connect to the OpenSearch database via the core-indexsearch-service?
+  default: false
+
 include_example_endpoint:
   type: bool
   help: Include an example endpoint for testing

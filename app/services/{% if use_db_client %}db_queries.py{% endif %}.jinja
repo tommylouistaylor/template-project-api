@@ -1,0 +1,29 @@
+"""Central source of database queries"""
+
+from typing import Any
+
+import httpx
+
+from app.core import app_globals as ag
+
+
+class DbCalls:
+    """Database Queries"""
+
+    def __init__(self, client: httpx.AsyncClient | None = None) -> None:
+        self._client: httpx.AsyncClient = client if client else ag.http_async_client
+        self._api_version = "v1"
+
+    async def count(self, index: str) -> Any:
+        """Get the document count for the index and return the response"""
+        response = await self._client.post(
+            f"/api/{self._api_version}/client/count?index={index}",
+        )
+        return response.json()
+
+    async def search(self, index: str, **kwargs: Any) -> Any:
+        """Search the index and return the response"""
+        response = await self._client.post(
+            f"/api/{self._api_version}/client/search?index={index}", json={**kwargs}
+        )
+        return response.json()

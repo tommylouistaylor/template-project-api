@@ -1,4 +1,10 @@
 """FastAPI app"""
+{% if use_db_client %}
+from contextlib import asynccontextmanager
+from time import sleep
+
+import httpx
+{% endif -%}
 from authentication import (  # type: ignore
     OAuth2Middleware,
     decode_jwt,
@@ -14,10 +20,55 @@ from fastapi.staticfiles import StaticFiles
 from jwt import DecodeError
 
 from app.api.v1.router import api_router as api_router_v1
+{% if use_db_client %}
+from app.core import app_globals
+from app.core.config_app import (
+    AUTH_TYPE,
+    DB_CLIENT_HOST,
+    DB_CLIENT_PORT,
+    DB_CLIENT_PROTOCOL,
+    DB_INDICES,
+    DOCKER_TAG,
+    ROOT_PATH,
+    TIMEOUT,
+    VERIFY_CERTS,
+)
+{% else %}
 from app.core.config_app import AUTH_TYPE, DOCKER_TAG, ROOT_PATH
+{% endif %}
 from app.core.config_logging import logger
 
 
+{% if use_db_client %}
+async def dbclient_connection_test(db_client: httpx.AsyncClient) -> None:
+    """Test the connection to the database and log failures"""
+    connected_to_db: bool = False
+    while not connected_to_db:
+        try:
+            logger.info("Testing database client connection")
+            await db_client.get("/health", timeout=5)  # type: ignore
+            connected_to_db = True
+        except Exception as error:
+            logger.error(f"Connection to the database client failed: {error}")
+            sleep_time: int = 10
+            logger.error(f"Waiting {sleep_time} seconds before retrying")
+            sleep(sleep_time)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):  # type: ignore
+    base_url = f"{DB_CLIENT_PROTOCOL}://{DB_CLIENT_HOST}:{DB_CLIENT_PORT}"
+    async with httpx.AsyncClient(
+        timeout=TIMEOUT, verify=VERIFY_CERTS, base_url=base_url
+    ) as client:
+        app_globals.http_async_client = client
+        # check database client connection
+        await dbclient_connection_test(db_client=client)
+        logger.info("Connection to the database client successful")
+        yield
+
+
+{% endif -%}
 def add_auth_middleware(app: FastAPI, auth_type: str | None) -> FastAPI:
     """Add middleware if auth type set to oauth2"""
     if auth_type == "oauth2":
@@ -33,6 +84,7 @@ app = FastAPI(
     root_path=ROOT_PATH or "",
     docs_url=None,
     redoc_url=None,
+    {% if use_db_client %}lifespan=lifespan,{% endif -%}
 )
 
 app.include_router(api_router_v1, prefix="/api/v1")

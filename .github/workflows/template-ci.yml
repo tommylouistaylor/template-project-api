@@ -13,17 +13,12 @@ jobs:
     uses: ORG4/authentication/.github/workflows/python-package.yml@main
     secrets:
       GH_PAT_AUTH: ${{ secrets.GH_PAT_AUTH }}
-
-  build-indexsearch-package:
-    uses: ORG4/dbsearch/.github/workflows/python-package.yml@main
-    secrets:
-      GH_PAT_AUTH: ${{ secrets.GH_PAT_AUTH }}
   
   build:
 
     runs-on: 
       group: Enterprise
-    needs: [build-auth-package, build-indexsearch-package]
+    needs: [build-auth-package]
 
     steps:
     - uses: actions/checkout@v4
@@ -43,12 +38,6 @@ jobs:
         name: fastapi_app_authentication-0.0.0.dev0-py3-none-any.whl
         path: ../test-api/wheels
 
-    - name: Download indexsearch package
-      uses: actions/download-artifact@v3
-      with:
-        name: indexsearch-0.0.0.dev0-py3-none-any.whl
-        path: ../test-api/wheels
-
     - name: Install copier dependencies
       run: |
         python -m pip install --upgrade pip
@@ -57,7 +46,7 @@ jobs:
 
     - name: Create test-api
       run: |
-        /home/runner/.local/bin/copier copy -d 'project_name=test-api' -d 'summary=ci app' -d 'port=8000' -d 'include_example_endpoint=True' --skip-tasks . ../test-api
+        /home/runner/.local/bin/copier copy -d 'project_name=test-api' -d 'summary=ci app' -d 'port=8000' -d 'use_db_client=True' -d 'include_example_endpoint=True' --skip-tasks . ../test-api
 
     - name: Install dependencies
       run: |
