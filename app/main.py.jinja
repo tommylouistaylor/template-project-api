@@ -1,7 +1,7 @@
 """FastAPI app"""
 {% if use_db_client %}
 from contextlib import asynccontextmanager
-from time import sleep
+from asyncio import sleep
 
 import httpx
 {% endif -%}
@@ -52,7 +52,7 @@ async def dbclient_connection_test(db_client: httpx.AsyncClient) -> None:
             logger.error(f"Connection to the database client failed: {error}")
             sleep_time: int = 10
             logger.error(f"Waiting {sleep_time} seconds before retrying")
-            sleep(sleep_time)
+            await sleep(sleep_time)
 
 
 @asynccontextmanager
