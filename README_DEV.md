@@ -89,7 +89,7 @@ Features:
     ```
 1. Use Copier to copy the local template into the test project. Use `--trust` to run the tasks.  
     ```
-    copier copy --trust ../template-project-api/ .
+    copier copy --trust --vcs-ref HEAD ../template-project-api/ .
     ```
 1. To test updating the template
     ```
