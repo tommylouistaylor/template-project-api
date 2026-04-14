@@ -13,11 +13,11 @@ COUNT_WORKERS?=$(if $(WORKERS), $(WORKERS),1)
 
 # build the docker image in dev mode
 build-dev:
-	docker build -t sermo-api:dev --target dev .
+	docker build -t {{project_name}}:dev --target dev .
 
 # build the docker image in prod mode
 build-prod:
-	docker build -t sermo-api:prod --target prod .
+	docker build -t {{project_name}}:prod --target prod .
 
 # Run FastAPI dev server with auto-reload
 .PHONY: dev
