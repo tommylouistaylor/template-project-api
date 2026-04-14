@@ -15,6 +15,10 @@ COUNT_WORKERS?=$(if $(WORKERS), $(WORKERS),1)
 build-dev:
 	docker build -t {{project_name}}:dev --target dev .
 
+# build the docker image in staging mode
+build-staging:
+	docker build -t {{project_name}}:staging --target staging .
+
 # build the docker image in prod mode
 build-prod:
 	docker build -t {{project_name}}:prod --target prod .
@@ -79,6 +83,14 @@ install-dev:
 scan:
 	curl -sSfL https://get.anchore.io/grype | sudo sh -s -- -b /usr/local/bin
 	grype file:requirements.txt
+
+# Start with staging deployment in Gunicorn
+staging:
+	gunicorn --worker-class uvicorn.workers.UvicornWorker \
+	--bind $(HOST):${PORT} \
+	--timeout $(WORKER_TIMEOUT) \
+	--workers $(COUNT_WORKERS) \
+	$(APP_MODULE)
 
 # Start with Gunicorn (for production, not local dev)
 prod:
