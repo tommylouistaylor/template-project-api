@@ -27,6 +27,9 @@ test = [
     "trio",
 ]
 
+[tool.uv]
+exclude-newer = "1 week"
+
 [tool.uv.sources]
 fastapi-app-authentication = { path = "./wheels/fastapi_app_authentication-0.0.0.dev0-py3-none-any.whl" }
 
