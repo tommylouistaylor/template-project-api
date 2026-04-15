@@ -58,6 +58,5 @@ jobs:
     
     - name: Scan with grype
       run : |
-        curl -sSfL https://get.anchore.io/grype | sudo sh -s -- -b /usr/local/bin
-        grype file:requirements.txt
+        make scan
 {% endraw %}

@@ -52,9 +52,6 @@ _tasks:
     when: "{{ _copier_operation == 'copy' }}"
   - command: make install
     when: "{{ _copier_operation == 'copy' }}"
-  # install dev requirements on copy only
-  - command: make install-dev
-    when: "{{ _copier_operation == 'copy' }}"
   # run linting
   - command: make lint
     when: "{{ _copier_operation == 'copy' }}"

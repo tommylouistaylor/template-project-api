@@ -61,21 +61,27 @@ install-wheels:
 	mkdir -p wheels
 	cp ../authentication/dist/fastapi_app_authentication-0.0.0.dev0-py3-none-any.whl wheels/
 	
-# Install dependencies
+# Install dependencies. UV includes `dev` group by default.
 install:
-	[ -f "requirements.txt" ] && rm "requirements.txt"
-	[ -f "uv.lock" ] && rm "uv.lock"
-	uv pip install .
-	uv pip compile pyproject.toml -o requirements.txt
-	uv lock
+	if [ -f "uv.lock" ]; then
+		uv sync --frozen
+	else
+		uv sync
+	fi
 
-# Install linting & test dependencies
-install-dev:
-	uv pip install --group dev
+# Upgrade dependencies
+upgrade:
+	uv sync --upgrade
+
+# Install without linting & test dependencies
+install-no-dev:
+	uv sync --no-dev
 
 # Scan for vulnerabilities
 scan:
 	curl -sSfL https://get.anchore.io/grype | sudo sh -s -- -b /usr/local/bin
+	[ -f "requirements.txt" ] && rm "requirements.txt"
+	uv pip compile pyproject.toml -o requirements.txt
 	grype file:requirements.txt
 
 # Start with staging deployment in Gunicorn

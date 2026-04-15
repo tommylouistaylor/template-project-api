@@ -53,7 +53,6 @@ jobs:
         sudo apt update && sudo apt install -y make
         make venv
         make install
-        make install-dev
       working-directory: ../test-api
 
     - name: Lint with ruff
@@ -69,6 +68,5 @@ jobs:
     
     - name: Scan with grype
       run : |
-        curl -sSfL https://get.anchore.io/grype | sudo sh -s -- -b /usr/local/bin
-        grype file:requirements.txt
+        make scan
       working-directory: ../test-api
