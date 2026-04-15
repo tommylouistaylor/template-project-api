@@ -30,22 +30,19 @@ dev:
 
 # Run unit tests with coverage
 test:
-	source $(VENV)/bin/activate
 	uv run coverage run && uv run coverage report
 
 # Run linting with Ruff
 lint:
-	source $(VENV)/bin/activate
 	uv run ruff check --fix
 	uv run ruff format
 	uv run mypy
 
 # Create virtual environment
 venv:
+	sudo dnf install -y gawk
 	curl -LsSf https://astral.sh/uv/install.sh | sh
 	uv venv
-	source $(VENV)/bin/activate
-	uv pip install --upgrade pip
 
 # **REQUIRES SSH GITHUB SETUP**
 get-wheels:
@@ -56,7 +53,6 @@ get-wheels:
 
 # Install wheels
 install-wheels:
-	source $(VENV)/bin/activate
 	uv pip install --upgrade build
 	export VERSION=0.0.0.dev0
 	cd ../authentication
@@ -67,7 +63,6 @@ install-wheels:
 	
 # Install dependencies
 install:
-	source $(VENV)/bin/activate
 	[ -f "requirements.txt" ] && rm "requirements.txt"
 	[ -f "uv.lock" ] && rm "uv.lock"
 	uv pip install .
@@ -76,7 +71,6 @@ install:
 
 # Install linting & test dependencies
 install-dev:
-	source $(VENV)/bin/activate
 	uv pip install --group dev
 
 # Scan for vulnerabilities

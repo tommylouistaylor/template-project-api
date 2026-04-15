@@ -7,8 +7,8 @@ dependencies = [
     "fastapi-app-authentication",
     "fastapi[standard-no-fastapi-cloud-cli]",
     "gunicorn",
-    "dotenv",
     {% if use_db_client %}"httpx",{{ "\n"  }}{% endif -%}
+    "pydantic-settings",
 ]
 
 [dependency-groups]

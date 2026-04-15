@@ -22,19 +22,9 @@ from jwt import DecodeError
 from app.api.v1.router import api_router as api_router_v1
 {% if use_db_client %}
 from app.core import app_globals
-from app.core.config_app import (
-    AUTH_TYPE,
-    DB_CLIENT_HOST,
-    DB_CLIENT_PORT,
-    DB_CLIENT_PROTOCOL,
-    DB_INDICES,
-    DOCKER_TAG,
-    ROOT_PATH,
-    TIMEOUT,
-    VERIFY_CERTS,
-)
+from app.core.config_app import settings
 {% else %}
-from app.core.config_app import AUTH_TYPE, DOCKER_TAG, ROOT_PATH
+from app.core.config_app import settings
 {% endif %}
 from app.core.config_logging import logger
 
@@ -57,9 +47,9 @@ async def dbclient_connection_test(db_client: httpx.AsyncClient) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):  # type: ignore
-    base_url = f"{DB_CLIENT_PROTOCOL}://{DB_CLIENT_HOST}:{DB_CLIENT_PORT}"
+    base_url = f"{settings.DB_CLIENT_PROTOCOL}://{settings.DB_CLIENT_HOST}:{settings.DB_CLIENT_PORT}"
     async with httpx.AsyncClient(
-        timeout=TIMEOUT, verify=VERIFY_CERTS, base_url=base_url
+        timeout=settings.TIMEOUT, verify=settings.VERIFY_CERTS, base_url=base_url
     ) as client:
         app_globals.http_async_client = client
         # check database client connection
@@ -80,8 +70,8 @@ def add_auth_middleware(app: FastAPI, auth_type: str | None) -> FastAPI:
 app = FastAPI(
     title="{{project_name}}",
     summary="{{summary}}",
-    version=DOCKER_TAG or "develop",
-    root_path=ROOT_PATH or "",
+    version=settings.DOCKER_TAG or "develop",
+    root_path=settings.ROOT_PATH or "",
     docs_url=None,
     redoc_url=None,
     {% if use_db_client %}lifespan=lifespan,{% endif -%}
@@ -89,7 +79,7 @@ app = FastAPI(
 
 app.include_router(api_router_v1, prefix="/api/v1")
 app.mount("/static", StaticFiles(directory="static"), name="static")
-app = add_auth_middleware(app=app, auth_type=AUTH_TYPE)
+app = add_auth_middleware(app=app, auth_type=settings.AUTH_TYPE)
 
 logger.info("%s initialised.", app.title)
 
@@ -106,7 +96,7 @@ async def log_request(request: Request, call_next):  # type: ignore
             token = decrypt_token(request.cookies.get("SESSION_ID", ""))
         except Exception:  # pylint:disable=broad-exception-caught
             token = None
-    if token and AUTH_TYPE == "oauth2":
+    if token and settings.AUTH_TYPE == "oauth2":
         try:
             if " " in token:
                 token = token.split(" ")[1]

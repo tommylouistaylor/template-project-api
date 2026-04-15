@@ -2,7 +2,7 @@
 
 import logging
 
-from app.core.config_app import LOGGING_LEVEL
+from app.core.config_app import settings
 
 # Remove all handlers associated with the root logger
 for handler in logging.root.handlers[:]:
@@ -10,7 +10,7 @@ for handler in logging.root.handlers[:]:
 
 
 # create and configure the logger
-level = getattr(logging, str(LOGGING_LEVEL).upper(), "INFO")
+level = getattr(logging, str(settings.LOGGING_LEVEL).upper(), "INFO")
 logging.basicConfig(
     format="[%(asctime)s]   [%(process)d] [%(levelname)s] %(message)s",
     level=level,
