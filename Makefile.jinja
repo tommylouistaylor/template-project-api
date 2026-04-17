@@ -43,23 +43,6 @@ venv:
 	sudo dnf install -y gawk
 	curl -LsSf https://astral.sh/uv/install.sh | sh
 	uv venv
-
-# **REQUIRES SSH GITHUB SETUP**
-get-wheels:
-	DIR="../authentication"
-	if [ ! -d "$$DIR" ]; then
-		git clone git@github.eloko.co.uk:ORG4/authentication.git "$$DIR"
-	fi
-
-# Install wheels
-install-wheels:
-	uv pip install --upgrade build
-	export VERSION=0.0.0.dev0
-	cd ../authentication
-	uv build
-	cd -
-	mkdir -p wheels
-	cp ../authentication/dist/fastapi_app_authentication-0.0.0.dev0-py3-none-any.whl wheels/
 	
 # Install dependencies. UV includes `dev` group by default.
 install:

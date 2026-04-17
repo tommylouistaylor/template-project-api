@@ -8,17 +8,11 @@ on:
     branches: [ "main" ]
 
 jobs:
-
-  build-auth-package:
-    uses: ORG4/authentication/.github/workflows/python-package.yml@main
-    secrets:
-      GH_PAT_AUTH: ${{ secrets.GH_PAT_AUTH }}
   
   build:
 
     runs-on: 
       group: Enterprise
-    needs: [build-auth-package]
 
     steps:
     - uses: actions/checkout@v4
@@ -27,16 +21,6 @@ jobs:
       uses: actions/setup-python@v5
       with:
         python-version: "3.13"
-
-    - name: setup wheels directory
-      run: |
-        mkdir -p ../test-api/wheels
-
-    - name: Download auth package
-      uses: actions/download-artifact@v3
-      with:
-        name: fastapi_app_authentication-0.0.0.dev0-py3-none-any.whl
-        path: ../test-api/wheels
 
     - name: Install copier dependencies
       run: |

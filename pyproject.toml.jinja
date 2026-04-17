@@ -4,7 +4,6 @@ dynamic = ["version"]
 requires-python = ">=3.13"
 
 dependencies = [
-    "fastapi-app-authentication",
     "fastapi[standard-no-fastapi-cloud-cli]",
     "gunicorn",
     {% if use_db_client %}"httpx",{{ "\n"  }}{% endif -%}
@@ -29,9 +28,6 @@ test = [
 
 [tool.uv]
 exclude-newer = "1 week"
-
-[tool.uv.sources]
-fastapi-app-authentication = { path = "./wheels/fastapi_app_authentication-0.0.0.dev0-py3-none-any.whl" }
 
 [tool.setuptools]
 packages = ["app"]
