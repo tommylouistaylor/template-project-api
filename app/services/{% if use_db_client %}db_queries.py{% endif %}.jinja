@@ -1,10 +1,12 @@
 """Central source of database queries"""
 
+import json
 from typing import Any
 
 import httpx
 
 from app.core import app_globals as ag
+from app.core.config_logging import logger
 
 
 class DbCalls:
@@ -13,6 +15,13 @@ class DbCalls:
     def __init__(self, client: httpx.AsyncClient | None = None) -> None:
         self._client: httpx.AsyncClient = client if client else ag.http_async_client
         self._api_version = "v1"
+
+    async def get_index_mapping(self, index: str) -> Any:
+        """Get the index mapping for an index"""
+        response = await self._client.get(
+            f"/api/{self._api_version}/client/index-mapping?index={index}",
+        )
+        return response.json()
 
     async def count(self, index: str) -> Any:
         """Get the document count for the index and return the response"""
@@ -25,5 +34,45 @@ class DbCalls:
         """Search the index and return the response"""
         response = await self._client.post(
             f"/api/{self._api_version}/client/search?index={index}", json={**kwargs}
+        )
+        return response.json()
+
+    async def scan(self, query_data: dict) -> list[dict]:
+        """Send a scan request and return the streamed response"""
+        async with (
+            self._client.stream(
+                "POST",
+                f"/api/{self._api_version}/helpers/scan",
+                json=query_data,
+            ) as scan_response,
+        ):
+            response = []
+            buffer: str | None = None
+            async for line in scan_response.aiter_lines():
+                if not line:
+                    continue
+                try:
+                    if buffer:
+                        # add the new line to the buffer and
+                        # attempt to read as JSON
+                        response.append(json.loads(buffer + line))
+                    else:
+                        # attempt to read the line as JSON
+                        response.append(json.loads(line))
+                    # reset buffer on successful load
+                    buffer = ""
+                except Exception:
+                    logger.error(
+                        f"Error loading json: '{line}'. Will attempt to load json by appending the next lines."  # noqa: E501
+                    )
+                    # add the line to the buffer on json load failure
+                    buffer = buffer + line if buffer else line
+
+        return response
+
+    async def composite_aggregation(self, **kwargs: Any) -> Any:
+        """Call the composite_aggregation helper endpoint"""
+        response = await self._client.post(
+            f"/api/{self._api_version}/helpers/composite-aggregation", json={**kwargs}
         )
         return response.json()

@@ -1,5 +1,6 @@
 """Test db_queries"""
 
+from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -15,6 +16,19 @@ class TestDbCalls:
 
         assert db_calls._client == mock_ag.http_async_client
         assert db_calls._api_version == "v1"
+
+    @pytest.mark.asyncio
+    async def test_get_index_mapping(self):
+        """Assert get_index_mapping called correctly"""
+        mock_client = AsyncMock()
+        mock_client.get = AsyncMock(return_value=MagicMock())
+        db_calls = DbCalls(client=mock_client)
+
+        await db_calls.get_index_mapping(index="test-index")
+
+        mock_client.get.assert_called_with(
+            "/api/v1/client/index-mapping?index=test-index"
+        )
 
     @pytest.mark.asyncio
     async def test_count(self):
@@ -38,4 +52,55 @@ class TestDbCalls:
 
         mock_client.post.assert_called_with(
             "/api/v1/client/search?index=test-index", json={}
+        )
+
+    async def mock_aiter_lines(self):
+        """Mock Lines for scan_response in scan"""
+        lines = [
+            '{"Line": "first line"}',
+            "",
+            '{"Line": "second line"}',
+            '{"Line": "third line"}',
+            '{"Line": ',
+            '"fourth line"}',
+        ]
+        for line in lines:
+            yield line
+
+    @asynccontextmanager
+    async def mock_stream_connect(self, method=None, url=None, json=None):
+        """Mock response for client.stream"""
+        mock_response = AsyncMock()
+        mock_response.aiter_lines = self.mock_aiter_lines
+        yield mock_response
+
+    @pytest.mark.asyncio
+    async def test_scan(self):
+        """Assert scan called correctly"""
+        mock_client = AsyncMock()
+        mock_client.stream = self.mock_stream_connect
+        mock_query_data = {}
+        db_calls = DbCalls(client=mock_client)
+
+        response = await db_calls.scan(query_data=mock_query_data)
+
+        assert response == [
+            {"Line": "first line"},
+            {"Line": "second line"},
+            {"Line": "third line"},
+            {"Line": "fourth line"},
+        ]
+
+    @pytest.mark.asyncio
+    async def test_composite_aggregation(self):
+        """Assert composite_aggregation called correctly"""
+        mock_client = AsyncMock()
+        mock_client.post = AsyncMock(return_value=MagicMock())
+        db_calls = DbCalls(client=mock_client)
+        data = {}
+
+        await db_calls.composite_aggregation(kwargs=data)
+
+        mock_client.post.assert_called_with(
+            "/api/v1/helpers/composite-aggregation", json={"kwargs": {}}
         )
