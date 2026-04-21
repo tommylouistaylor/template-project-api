@@ -13,11 +13,15 @@ COUNT_WORKERS?=$(if $(WORKERS), $(WORKERS),1)
 
 # build the docker image in dev mode
 build-dev:
-	docker build -t sermo-api:dev --target dev .
+	docker build -t {{project_name}}:dev --target dev .
+
+# build the docker image in staging mode
+build-staging:
+	docker build -t {{project_name}}:staging --target staging .
 
 # build the docker image in prod mode
 build-prod:
-	docker build -t sermo-api:prod --target prod .
+	docker build -t {{project_name}}:prod --target prod .
 
 # Run FastAPI dev server with auto-reload
 .PHONY: dev
@@ -26,59 +30,50 @@ dev:
 
 # Run unit tests with coverage
 test:
-	source $(VENV)/bin/activate
 	uv run coverage run && uv run coverage report
 
 # Run linting with Ruff
 lint:
-	source $(VENV)/bin/activate
 	uv run ruff check --fix
 	uv run ruff format
 	uv run mypy
 
 # Create virtual environment
 venv:
+	sudo dnf install -y gawk
 	curl -LsSf https://astral.sh/uv/install.sh | sh
 	uv venv
-	source $(VENV)/bin/activate
-	uv pip install --upgrade pip
-
-# **REQUIRES SSH GITHUB SETUP**
-get-wheels:
-	DIR="../authentication"
-	if [ ! -d "$$DIR" ]; then
-		git clone git@github.eloko.co.uk:ORG4/authentication.git "$$DIR"
+	
+# Install dependencies. UV includes `dev` group by default.
+install:
+	if [ -f "uv.lock" ]; then
+		uv sync --frozen
+	else
+		uv sync
 	fi
 
-# Install wheels
-install-wheels:
-	source $(VENV)/bin/activate
-	uv pip install --upgrade build
-	export VERSION=0.0.0.dev0
-	cd ../authentication
-	uv build
-	cd -
-	mkdir -p wheels
-	cp ../authentication/dist/fastapi_app_authentication-0.0.0.dev0-py3-none-any.whl wheels/
-	
-# Install dependencies
-install:
-	source $(VENV)/bin/activate
-	[ -f "requirements.txt" ] && rm "requirements.txt"
-	[ -f "uv.lock" ] && rm "uv.lock"
-	uv pip install .
-	uv pip compile pyproject.toml -o requirements.txt
-	uv lock
+# Upgrade dependencies
+upgrade:
+	uv sync --upgrade
 
-# Install linting & test dependencies
-install-dev:
-	source $(VENV)/bin/activate
-	uv pip install --group dev
+# Install without linting & test dependencies
+install-no-dev:
+	uv sync --no-dev
 
 # Scan for vulnerabilities
 scan:
 	curl -sSfL https://get.anchore.io/grype | sudo sh -s -- -b /usr/local/bin
+	[ -f "requirements.txt" ] && rm "requirements.txt"
+	uv pip compile pyproject.toml -o requirements.txt
 	grype file:requirements.txt
+
+# Start with staging deployment in Gunicorn
+staging:
+	gunicorn --worker-class uvicorn.workers.UvicornWorker \
+	--bind $(HOST):${PORT} \
+	--timeout $(WORKER_TIMEOUT) \
+	--workers $(COUNT_WORKERS) \
+	$(APP_MODULE)
 
 # Start with Gunicorn (for production, not local dev)
 prod:

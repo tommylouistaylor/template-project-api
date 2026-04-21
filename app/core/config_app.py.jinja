@@ -1,33 +1,34 @@
 """App Config"""
 
-import os
+from typing import Literal
 
-from dotenv import load_dotenv
-
-load_dotenv()
-
-
-# app
-TIMEOUT: int = int(os.getenv("TIMEOUT", 30))
-DOCKER_TAG: str | None = os.getenv("DOCKER_TAG")
-LOGGING_LEVEL: str | None = os.getenv("LOGGING_LEVEL")
-ROOT_PATH: str | None = os.getenv("PROXY_PATH")
-AUTH_TYPE: str = os.getenv("AUTH_TYPE", "").lower()  # oauth2 or basic
-{% if use_db_client %}
-# Indexsearch API
-DB_CLIENT_PROTOCOL: str = os.getenv("DB_CLIENT_PROTOCOL", "https")
-DB_CLIENT_HOST: str = os.getenv("DB_CLIENT_HOST", "localhost")
-DB_CLIENT_PORT: int = int(os.getenv("DB_CLIENT_PORT", "8011"))
-{% endif -%}
-
-# SSL requests. Set to False for local dev with self-signed certs.
-# Always set to True for PROD.
-def verify_certificates() -> bool:
-    """Verify certificates config. Useful for unit tests."""
-    verify_certs_str: str = os.getenv("VERIFY_CERTS", "True")
-    verify: bool = verify_certs_str.lower() != "false"
-
-    return verify
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-VERIFY_CERTS = verify_certificates()
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", env_ignore_empty=True, extra="allow"
+    )
+
+    # app
+    TIMEOUT: int = 30
+    DOCKER_TAG: str | None = None
+    LOGGING_LEVEL: str | None = None
+    ROOT_PATH: str | None = Field(default=None, alias="PROXY_PATH")
+    AUTH_TYPE: Literal["oauth2", "basic", ""] = ""
+
+    # ssl
+    # SSL requests. Set to False for local dev with self-signed certs.
+    # Always set to True for PROD.
+    VERIFY_CERTS: bool = True
+    {%- if use_db_client %}
+
+    # Indexsearch API
+    DB_CLIENT_PROTOCOL: str = "https"
+    DB_CLIENT_HOST: str = "localhost"
+    DB_CLIENT_PORT: int = 8011
+    {%- endif %}
+
+
+settings = Settings()

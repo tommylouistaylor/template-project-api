@@ -46,6 +46,15 @@ FROM base AS dev
 CMD ["dev"]
 
 ##########
+# Staging image
+##########
+FROM base AS staging
+
+CMD ["staging", \
+    "WORKER_TIMEOUT=$(TIMEOUT)", \
+    "COUNT_WORKERS=$(WORKERS)"]
+
+##########
 # Prod image
 ##########
 FROM base AS prod
