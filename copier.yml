@@ -40,16 +40,10 @@ _exclude:
   - "{% if not include_example_endpoint %}tests/api/v1/routers/test_example_item.py{% endif %}"
 
 _tasks:
-  # check git SSH setup
-  - git ls-remote git@github.eloko.co.uk:ORG4/authentication.git > /dev/null
   # create a virtual environment with uv on copy only
   - command: make venv
     when: "{{ _copier_operation == 'copy' }}"
   # install the requirements on copy only
-  - command: make get-wheels
-    when: "{{ _copier_operation == 'copy' }}"
-  - command: make install-wheels
-    when: "{{ _copier_operation == 'copy' }}"
   - command: make install
     when: "{{ _copier_operation == 'copy' }}"
   # run linting

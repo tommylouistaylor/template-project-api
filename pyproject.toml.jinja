@@ -6,7 +6,7 @@ requires-python = ">=3.13"
 dependencies = [
     "fastapi[standard-no-fastapi-cloud-cli]",
     "gunicorn",
-    {% if use_db_client %}"httpx",{{ "\n"  }}{% endif -%}
+    {% if use_db_client %}"httpx",{{ "\n    "  }}{% endif -%}
     "pydantic-settings",
 ]
 

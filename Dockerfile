@@ -19,7 +19,6 @@ COPY Makefile Makefile
 ENV UV_LINK_MODE=copy
 RUN --mount=from=ghcr.io/astral-sh/uv,source=/uv,target=/bin/uv \
     --mount=type=cache,target=/root/.cache/uv \
-    --mount=type=bind,target=/wheels,source=./wheels \
     uv pip install --system .
 
 # get version from tag passed as build-arg via CI
