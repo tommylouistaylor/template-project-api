@@ -1,7 +1,7 @@
 ##########
 # Base
 ##########
-FROM fedora:42 AS base
+FROM fedora:44 AS base
 
 RUN dnf update -y && \
     dnf install -y python3 make && \

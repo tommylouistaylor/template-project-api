@@ -15,8 +15,7 @@ class TestDbConnectionTest:
     """Test the dbclient_connection_test function"""
 
     @pytest.mark.asyncio
-    @patch("app.main.sleep")
-    async def test_dbclient_connection_test(self, _, caplog):
+    async def test_dbclient_connection_test(self, caplog):
         """Assert the client can connect when the db comes online"""
         client = AsyncMock()
         client.get.side_effect = [ValueError(), None]

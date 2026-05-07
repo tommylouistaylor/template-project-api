@@ -26,17 +26,12 @@ from app.core.config_logging import logger
 {% if use_db_client %}
 async def dbclient_connection_test(db_client: httpx.AsyncClient) -> None:
     """Test the connection to the database and log failures"""
-    connected_to_db: bool = False
-    while not connected_to_db:
-        try:
-            logger.info("Testing database client connection")
-            await db_client.get("/health", timeout=5)  # type: ignore
-            connected_to_db = True
-        except Exception as error:
-            logger.error(f"Connection to the database client failed: {error}")
-            sleep_time: int = 10
-            logger.error(f"Waiting {sleep_time} seconds before retrying")
-            await sleep(sleep_time)
+    try:
+        logger.info("Testing database client connection")
+        await db_client.get("/health", timeout=5)  # type: ignore
+        logger.info("Connection to the database client successful")
+    except Exception as error:
+        logger.error(f"Connection to the database client failed: {error}")
 
 
 @asynccontextmanager
@@ -48,7 +43,6 @@ async def lifespan(app: FastAPI):  # type: ignore
         app_globals.http_async_client = client
         # check database client connection
         await dbclient_connection_test(db_client=client)
-        logger.info("Connection to the database client successful")
         yield
 
 
