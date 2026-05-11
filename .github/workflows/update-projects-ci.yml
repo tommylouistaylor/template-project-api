@@ -1,0 +1,91 @@
+name: Bulk Copier Update (Parallel)
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  get-repos:
+    runs-on:
+        group: Enterprise
+    outputs:
+      repo-matrix: ${{ steps.set-matrix.outputs.matrix }}
+
+    steps:
+      - name: Authenticate GitHub CLI
+        run: echo "${{ secrets.GH_PAT_AUTH }}" | gh auth login --with-token
+
+      - name: Fetch repo list (exclude archived + forks)
+        id: set-matrix
+        run: |
+          repos=$(gh api orgs/your-org-name/repos --paginate \
+            --jq '[.[] | select(.archived == false and .fork == false) | .clone_url]')
+
+          echo "Filtered repos:"
+          echo "$repos"
+
+          echo "matrix=$repos" >> $GITHUB_OUTPUT
+
+  update-copier:
+    needs: get-repos
+    runs-on:
+        group: Enterprise
+
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        repo: ${{ fromJson(needs.get-repos.outputs.repo-matrix) }}
+
+    steps:
+      - name: Clone repo
+        run: |
+          git clone "${{ matrix.repo }}" repo
+          cd repo
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y jq
+          pip install copier
+
+      - name: Authenticate GitHub CLI
+        run: echo "${{ secrets.GH_PAT_AUTH }}" | gh auth login --with-token
+
+      - name: Configure git
+        run: |
+          cd repo
+          git config user.name "copier-bot"
+          git config user.email "copier-bot@users.noreply.github.com"
+
+      - name: Run Copier Update
+        run: |
+          cd repo
+
+          if [ ! -f ".copier-answers.yml" ]; then
+            echo "No copier config, skipping"
+            exit 0
+          fi
+
+          branch="copier-update-$(date +%s)"
+
+          git checkout -b "$branch"
+
+          copier update --trust --defaults . || echo "Copier update failed"
+
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No changes"
+            exit 0
+          fi
+
+          git add .
+          git commit -m "chore: update project from latest copier template"
+          git push origin "$branch"
+
+          default_branch=$(git remote show origin | grep 'HEAD branch' | awk '{print $NF}')
+
+          gh pr create \
+            --title "Update Copier Template" \
+            --body "Automated update using latest Copier template." \
+            --head "$branch" \
+            --base "$default_branch" || echo "PR creation failed"
