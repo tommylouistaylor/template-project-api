@@ -170,3 +170,4 @@ certs/
 /models/
 traefik/
 data/
+.copier-answers.tmp.yml
