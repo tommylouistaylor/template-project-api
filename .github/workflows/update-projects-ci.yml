@@ -12,14 +12,19 @@ jobs:
       repo-matrix: ${{ steps.set-matrix.outputs.matrix }}
 
     steps:
-      - name: Authenticate GitHub CLI
-        run: echo "${{ secrets.GH_PAT_AUTH }}" | gh auth login --with-token
+      - name: Install GitHub CLI
+        run: |
+          sudo apt update; \
+          sudo apt install gh
 
       - name: Fetch repo list (exclude archived + forks)
         id: set-matrix
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT_AUTH }}
         run: |
-          repos=$(gh api orgs/your-org-name/repos --paginate \
-            --jq '[.[] | select(.archived == false and .fork == false) | .clone_url]')
+          repos=$(gh api orgs/ORG4/repos --hostname github.eloko.co.uk \
+          -H "Authorization: Bearer ${{ secrets.GH_PAT_AUTH }}" --paginate \
+          --jq '[.[] | select(.archived == false and .fork == false) | .clone_url]')
 
           echo "Filtered repos:"
           echo "$repos"
@@ -39,26 +44,30 @@ jobs:
 
     steps:
       - name: Clone repo
+        env:
+            GH_TOKEN: ${{ secrets.GH_PAT_AUTH }}
         run: |
-          git clone "${{ matrix.repo }}" repo
+          repo_url=${{ matrix.repo }}
+          clone_url="${repo_url/https:\/\//https://$GH_TOKEN@}"
+          git clone "$clone_url" repo
           cd repo
 
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y jq
-          pip install copier
-
-      - name: Authenticate GitHub CLI
-        run: echo "${{ secrets.GH_PAT_AUTH }}" | gh auth login --with-token
+          sudo apt-get install -y jq pipx gh
+          pipx install uv
+          /home/runner/.local/bin/uv tool install copier
 
       - name: Configure git
         run: |
           cd repo
           git config user.name "copier-bot"
-          git config user.email "copier-bot@users.noreply.github.com"
+          git config user.email "copier-bot@eloko.co.uk"
 
       - name: Run Copier Update
+        env:
+            GH_TOKEN: ${{ secrets.GH_PAT_AUTH }}
         run: |
           cd repo
 
@@ -71,21 +80,47 @@ jobs:
 
           git checkout -b "$branch"
 
-          copier update --trust --defaults . || echo "Copier update failed"
+          echo .copier-answers.tmp.yml >> .gitignore
+          git add .
+          git commit -m "adds tmp copier answers to gitignore"
+
+          # create a temporary answers file
+          tmp_copier_file=".copier-answers.tmp.yml"
+          cp .copier-answers.yml "$tmp_copier_file"
+          # replace the _src_path
+          sed -i "s/git@github.eloko.co.uk:/https:\/\/$GH_TOKEN@github.eloko.co.uk\//g" .copier-answers.tmp.yml
+
+          /home/runner/.local/bin/copier update \
+            -a .copier-answers.tmp.yml \
+            --trust \
+            --skip-tasks \
+            --defaults \
+            --conflict rej \
+            . \
+            || echo "Copier update failed"
 
           if [ -z "$(git status --porcelain)" ]; then
             echo "No changes"
             exit 0
           fi
 
+          # remove the temporary answers file
+          if [ -f "$tmp_copier_file" ]; then
+              rm "$tmp_copier_file"
+          fi
+
           git add .
-          git commit -m "chore: update project from latest copier template"
+          git commit -m "update project from latest copier template"
           git push origin "$branch"
 
           default_branch=$(git remote show origin | grep 'HEAD branch' | awk '{print $NF}')
 
-          gh pr create \
-            --title "Update Copier Template" \
-            --body "Automated update using latest Copier template." \
-            --head "$branch" \
-            --base "$default_branch" || echo "PR creation failed"
+          project_name=$(basename ${{ matrix.repo }})
+          gh api repos/ORG4/"$project_name"/pulls \
+          --hostname github.eloko.co.uk \
+          -H "Authorization: Bearer ${{ secrets.GH_PAT_AUTH }}" \
+          -f title="Update Copier Template" \
+          -f head="$branch" \
+          -f base="$default_branch" \
+          -f body="Automated update using latest Copier template." \
+          || echo "PR creation failed"
