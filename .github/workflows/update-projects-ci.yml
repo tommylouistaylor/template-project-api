@@ -115,7 +115,7 @@ jobs:
 
           default_branch=$(git remote show origin | grep 'HEAD branch' | awk '{print $NF}')
 
-          project_name=$(basename ${{ matrix.repo }})
+          project_name=$(basename -s .git ${{ matrix.repo }})
           gh api repos/ORG4/"$project_name"/pulls \
           --hostname github.eloko.co.uk \
           -H "Authorization: Bearer ${{ secrets.GH_PAT_AUTH }}" \
