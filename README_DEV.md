@@ -43,7 +43,7 @@ Features:
 
 | Dependency | Version | Notes |
 | --- | --- | --- |
-| Python | >=3.13 | Recommend using [uv](https://docs.astral.sh/uv/) to install python versions |
+| Python | ==3.14 | Recommend using [uv](https://docs.astral.sh/uv/) to install python versions |
 | Git | >=2.27 | Recommend using a package manager e.g. `dnf`, `apt` to install |
 | Copier | >=9.11 | Recommend installing the [CLI](https://copier.readthedocs.io/en/stable/#installation) app as a uv tool |
 | make | >=4.4 | Recommend using a package manager e.g. `dnf`, `apt` to install |
