@@ -7,6 +7,7 @@ dependencies = [
     "fastapi[standard-no-fastapi-cloud-cli]",
     "gunicorn",
     {% if use_db_client %}"httpx",{{ "\n    "  }}{% endif -%}
+    "httpx2",
     "pydantic-settings",
 ]
 
