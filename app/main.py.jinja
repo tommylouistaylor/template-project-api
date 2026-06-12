@@ -31,7 +31,10 @@ async def dbclient_connection_test(db_client: httpx.AsyncClient) -> None:
         await db_client.get("/health", timeout=5)  # type: ignore
         logger.info("Connection to the database client successful")
     except Exception as error:
-        logger.error(f"Connection to the database client failed: {error}")
+        logger.error(
+            f"Failure connecting to the database client '{db_client.base_url}': "
+            f"{error}"
+        )
 
 
 @asynccontextmanager

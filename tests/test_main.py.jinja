@@ -21,7 +21,7 @@ class TestDbConnectionTest:
         client.get.side_effect = [ValueError(), None]
         await dbclient_connection_test(db_client=client)
 
-        assert "Connection to the database client failed" in caplog.text
+        assert "Failure connecting to the database client" in caplog.text
 
 
 class TestLifespan:
