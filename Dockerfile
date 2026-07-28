@@ -12,14 +12,7 @@ WORKDIR "/"
 
 COPY app app
 COPY static static
-COPY pyproject.toml .
 COPY Makefile Makefile
-
-# install dependencies
-ENV UV_LINK_MODE=copy
-RUN --mount=from=ghcr.io/astral-sh/uv,source=/uv,target=/bin/uv \
-    --mount=type=cache,target=/root/.cache/uv \
-    uv pip install --system .
 
 # get version from tag passed as build-arg via CI
 ARG DOCKER_TAG
@@ -35,6 +28,10 @@ ENV CERTFILE=${_CERTFILE}
 ENV TIMEOUT=${_TIMEOUT}
 ENV WORKERS=${_WORKERS}
 
+ENV UV_LINK_MODE=copy
+ENV UV_SYSTEM_PYTHON=1
+ENV UV_PROJECT_ENVIRONMENT=/usr
+
 ENTRYPOINT ["make"]
 
 ##########
@@ -42,12 +39,27 @@ ENTRYPOINT ["make"]
 ##########
 FROM base AS dev
 
+# install dependencies
+COPY pyproject.toml .
+RUN --mount=from=ghcr.io/astral-sh/uv,source=/uv,target=/bin/uv \
+    --mount=type=cache,target=/root/.cache/uv \
+    uv sync
+
 CMD ["dev"]
 
 ##########
 # Staging image
 ##########
 FROM base AS staging
+
+# install dependencies
+ENV UV_NO_DEV=1
+ENV UV_COMPILE_BYTECODE=1
+RUN --mount=from=ghcr.io/astral-sh/uv,source=/uv,target=/bin/uv \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-editable
 
 CMD ["staging", \
     "WORKER_TIMEOUT=$(TIMEOUT)", \
@@ -57,6 +69,15 @@ CMD ["staging", \
 # Prod image
 ##########
 FROM base AS prod
+
+# install dependencies
+ENV UV_NO_DEV=1
+ENV UV_COMPILE_BYTECODE=1
+RUN --mount=from=ghcr.io/astral-sh/uv,source=/uv,target=/bin/uv \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-editable
 
 CMD ["prod", \
     "COMPOSE_CERTS_PREFIX=/etc/nginx", \
