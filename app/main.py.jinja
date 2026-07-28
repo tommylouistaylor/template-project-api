@@ -3,7 +3,7 @@
 from contextlib import asynccontextmanager
 from asyncio import sleep
 
-import httpx
+import httpx2
 {% endif -%}
 from fastapi import FastAPI, Request
 from fastapi.openapi.docs import (
@@ -24,7 +24,7 @@ from app.core.config_logging import logger
 
 
 {% if use_db_client %}
-async def dbclient_connection_test(db_client: httpx.AsyncClient) -> None:
+async def dbclient_connection_test(db_client: httpx2.AsyncClient) -> None:
     """Test the connection to the database and log failures"""
     try:
         logger.info("Testing database client connection")
@@ -40,7 +40,7 @@ async def dbclient_connection_test(db_client: httpx.AsyncClient) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):  # type: ignore
     base_url = f"{settings.DB_CLIENT_PROTOCOL}://{settings.DB_CLIENT_HOST}:{settings.DB_CLIENT_PORT}"
-    async with httpx.AsyncClient(
+    async with httpx2.AsyncClient(
         timeout=settings.TIMEOUT, verify=settings.VERIFY_CERTS, base_url=base_url
     ) as client:
         app_globals.http_async_client = client

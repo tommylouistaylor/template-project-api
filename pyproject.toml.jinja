@@ -6,8 +6,7 @@ requires-python = "==3.14.*"
 dependencies = [
     "fastapi[standard-no-fastapi-cloud-cli]",
     "gunicorn",
-    {% if use_db_client %}"httpx",{{ "\n    "  }}{% endif -%}
-    "httpx2",
+    {% if use_db_client %}"httpx2",{{ "\n    "  }}{% endif -%}
     "pydantic-settings",
 ]
 
@@ -22,6 +21,7 @@ lint = [
     "ruff",
 ]
 test = [
+    "httpx2",
     "pytest-asyncio",
     "pytest-cov",
     "trio",
