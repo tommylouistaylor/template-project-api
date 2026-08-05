@@ -3,7 +3,7 @@
 import json
 from typing import Any
 
-import httpx
+import httpx2
 
 from app.core import app_globals as ag
 from app.core.config_logging import logger
@@ -12,8 +12,8 @@ from app.core.config_logging import logger
 class DbCalls:
     """Database Queries"""
 
-    def __init__(self, client: httpx.AsyncClient | None = None) -> None:
-        self._client: httpx.AsyncClient = client if client else ag.http_async_client
+    def __init__(self, client: httpx2.AsyncClient | None = None) -> None:
+        self._client: httpx2.AsyncClient = client if client else ag.http_async_client
         self._api_version = "v1"
 
     async def get_index_mapping(self, index: str) -> Any:

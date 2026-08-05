@@ -171,3 +171,4 @@ certs/
 traefik/
 data/
 .copier-answers.tmp.yml
+requirements.txt

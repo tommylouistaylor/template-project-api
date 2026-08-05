@@ -80,10 +80,6 @@ jobs:
 
           git checkout -b "$branch"
 
-          echo .copier-answers.tmp.yml >> .gitignore
-          git add .
-          git commit -m "adds tmp copier answers to gitignore"
-
           # create a temporary answers file
           tmp_copier_file=".copier-answers.tmp.yml"
           cp .copier-answers.yml "$tmp_copier_file"

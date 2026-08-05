@@ -1,12 +1,12 @@
 [project]
 name = "{{project_name}}"
 dynamic = ["version"]
-requires-python = ">=3.13"
+requires-python = "==3.14.*"
 
 dependencies = [
     "fastapi[standard-no-fastapi-cloud-cli]",
     "gunicorn",
-    {% if use_db_client %}"httpx",{{ "\n    "  }}{% endif -%}
+    {% if use_db_client %}"httpx2",{{ "\n    "  }}{% endif -%}
     "pydantic-settings",
 ]
 
@@ -21,6 +21,7 @@ lint = [
     "ruff",
 ]
 test = [
+    "httpx2",
     "pytest-asyncio",
     "pytest-cov",
     "trio",
