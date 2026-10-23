@@ -17,8 +17,16 @@ jobs:
     permissions:
       contents: write
       pull-requests: read
+      actions: write
     steps:
       - name: 'Increment repo release semantically'
+        id: bump
         uses: 'ORG4/shared-actions/admin/bump-repo-release@main'
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Trigger copier update
+        if: steps.bump.outputs.released == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run update-copier.yml --repo "$GITHUB_REPOSITORY" --ref main
