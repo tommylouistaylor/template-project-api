@@ -13,34 +13,48 @@ on:
 jobs:
   get-repos:
     runs-on:
-        group: Enterprise
+      group: Enterprise
     outputs:
       repo-matrix: ${{ steps.set-matrix.outputs.matrix }}
 
     steps:
       - name: Install GitHub CLI
         run: |
-          sudo apt update; \
-          sudo apt install gh
+          sudo apt update
+          sudo apt install -y gh jq
 
-      - name: Fetch repo list (exclude archived + forks)
+      - name: Fetch repo list (Exclude archived + forks. Include repos with .copier-answers.yml)
         id: set-matrix
         env:
           GH_TOKEN: ${{ secrets.GH_PAT_AUTH }}
         run: |
-          repos=$(gh api orgs/ORG4/repos --hostname github.eloko.co.uk \
-          -H "Authorization: Bearer ${{ secrets.GH_PAT_AUTH }}" --paginate \
-          --jq '[.[] | select(.archived == false and .fork == false) | .clone_url]')
+          repos=$(gh api orgs/ORG4/repos --hostname github.eloko.co.uk --paginate \
+            --jq '[.[] | select(.archived == false and .fork == false) | .clone_url]')
 
-          echo "Filtered repos:"
-          echo "$repos"
+          filtered_repos="[]"
+            
+          while IFS= read -r repo_url; do
+            repo_name=$(basename -s .git "$repo_url")
+          
+            if gh api "repos/ORG4/$repo_name/contents/.copier-answers.yml" \
+              --hostname github.eloko.co.uk \
+              > /dev/null 2>&1; then        
+              echo "Including $repo_name"
+              filtered_repos=$(echo "$filtered_repos" | jq --arg repo "$repo_url" '. + [$repo]')
+            else
+              echo "Skipping $repo_name - no .copier-answers.yml"
+            fi
+          done < <(echo "$repos" | jq -r '.[]')
 
-          echo "matrix=$repos" >> $GITHUB_OUTPUT
+          echo "Finished filtering repositories."
+          echo "matrix=$(echo "$filtered_repos" | jq -c .)" >> "$GITHUB_OUTPUT"
 
   update-copier:
     needs: get-repos
+    if: needs.get-repos.outputs.repo-matrix != '[]'
+
     runs-on:
-        group: Enterprise
+      group: Enterprise
 
     strategy:
       fail-fast: false
@@ -51,12 +65,11 @@ jobs:
     steps:
       - name: Clone repo
         env:
-            GH_TOKEN: ${{ secrets.GH_PAT_AUTH }}
+          GH_TOKEN: ${{ secrets.GH_PAT_AUTH }}
         run: |
-          repo_url=${{ matrix.repo }}
+          repo_url="${{ matrix.repo }}"
           clone_url="${repo_url/https:\/\//https://$GH_TOKEN@}"
           git clone "$clone_url" repo
-          cd repo
 
       - name: Install dependencies
         run: |
@@ -73,7 +86,15 @@ jobs:
 
       - name: Run Copier Update
         env:
-            GH_TOKEN: ${{ secrets.GH_PAT_AUTH }}
+          GH_TOKEN: ${{ secrets.GH_PAT_AUTH }}
+
+          # Use manual input.tag else use latest tag
+          TEMPLATE_REF: ${{ inputs.tag || github.event.release.tag_name }}
+
+          # Uses git's insteadOf method to swap one value for another so copier uses the destinations copier answers instead of a tmp file (which caused out of sync _commit versioning)
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: "url.https://${{ secrets.GH_PAT_AUTH }}@github.eloko.co.uk/.insteadOf"
+          GIT_CONFIG_VALUE_0: "git@github.eloko.co.uk:"
         run: |
           cd repo
 
@@ -86,43 +107,59 @@ jobs:
 
           git checkout -b "$branch"
 
-          # create a temporary answers file
-          tmp_copier_file=".copier-answers.tmp.yml"
-          cp .copier-answers.yml "$tmp_copier_file"
-          # replace the _src_path
-          sed -i "s/git@github.eloko.co.uk:/https:\/\/$GH_TOKEN@github.eloko.co.uk\//g" .copier-answers.tmp.yml
+          ref_args=()
+          if [ -n "$TEMPLATE_REF" ]; then
+            ref_args=(--vcs-ref "$TEMPLATE_REF")
+          fi
 
-          /home/runner/.local/bin/copier update \
-            -a .copier-answers.tmp.yml \
+          if ! /home/runner/.local/bin/copier update \
             --trust \
             --skip-tasks \
             --defaults \
             --conflict rej \
-            . \
-            || echo "Copier update failed"
+            "${ref_args[@]}" \
+            .; then
+            echo "Copier update failed. Skipping PR creation."
+            exit 0
+          fi
 
           if [ -z "$(git status --porcelain)" ]; then
             echo "No changes"
             exit 0
           fi
 
-          # remove the temporary answers file
-          if [ -f "$tmp_copier_file" ]; then
-              rm "$tmp_copier_file"
+          # genuine clashes highlighted and later listed in as a draft PR
+          rej_files=$(find . -name '*.rej' -not -path './.git/*' | sed 's|^\./||')
+
+          title="Update Copier Template"
+          body="Automated update using Copier template ${TEMPLATE_REF:-latest}."
+          draft=false
+
+          if [ -n "$rej_files" ]; then
+            echo "Conflicts detected:"
+            echo "$rej_files"
+            draft=true
+            title="Update Copier Template (manual merge needed)"
+            file_list=$(echo "$rej_files" | sed 's/^/- `/; s/$/`/')
+            body=$(printf '%s\n\n%s\n%s\n\n%s' \
+              "$body" \
+              "**Some template changes could not be applied automatically.**" \
+              "Merge each hunk into the matching file by hand, then delete these .rej files before merging:" \
+              "$file_list")
           fi
 
           git add .
-          git commit -m "update project from latest copier template"
+          git commit -m "update project from copier template ${TEMPLATE_REF:-latest}"
           git push origin "$branch"
 
           default_branch=$(git remote show origin | grep 'HEAD branch' | awk '{print $NF}')
+          project_name=$(basename -s .git "${{ matrix.repo }}")
 
-          project_name=$(basename -s .git ${{ matrix.repo }})
           gh api repos/ORG4/"$project_name"/pulls \
-          --hostname github.eloko.co.uk \
-          -H "Authorization: Bearer ${{ secrets.GH_PAT_AUTH }}" \
-          -f title="Update Copier Template" \
-          -f head="$branch" \
-          -f base="$default_branch" \
-          -f body="Automated update using latest Copier template." \
-          || echo "PR creation failed"
+            --hostname github.eloko.co.uk \
+            -f title="$title" \
+            -f head="$branch" \
+            -f base="$default_branch" \
+            -f body="$body" \
+            -F draft="$draft" \
+            || echo "PR creation failed"
