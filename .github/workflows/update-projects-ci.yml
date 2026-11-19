@@ -10,6 +10,10 @@ on:
         required: false
         type: string
 
+env:
+  GHE_HOST: github.eloko.co.uk
+  ORG: ORG4
+
 jobs:
   get-repos:
     runs-on:
@@ -23,22 +27,32 @@ jobs:
           sudo apt update
           sudo apt install -y gh jq
 
+      - name: Get GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.COPIER_APP_ID }}
+          private-key: ${{ secrets.COPIER_APP_KEY }}
+          owner: ${{ env.ORG }}
+          github-api-url: https://${{ env.GHE_HOST }}/api/v3
+
       - name: Fetch repo list (Exclude archived + forks. Include repos with .copier-answers.yml)
         id: set-matrix
         env:
-          GH_TOKEN: ${{ secrets.GH_PAT_AUTH }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          repos=$(gh api orgs/ORG4/repos --hostname github.eloko.co.uk \
+          repos=$(gh api "orgs/$ORG/repos" --hostname "$GHE_HOST" \
             -H "Authorization: Bearer $GH_TOKEN" --paginate \
             --jq '[.[] | select(.archived == false and .fork == false) | .clone_url]')
 
           filtered_repos="[]"
-            
+
           while IFS= read -r repo_url; do
+            [ -z "$repo_url" ] && continue
             repo_name=$(basename -s .git "$repo_url")
-          
-            if gh api "repos/ORG4/$repo_name/contents/.copier-answers.yml" \
-              --hostname github.eloko.co.uk \
+
+            if gh api "repos/$ORG/$repo_name/contents/.copier-answers.yml" \
+              --hostname "$GHE_HOST" \
               -H "Authorization: Bearer $GH_TOKEN" \
               --silent; then
               echo "Including $repo_name"
@@ -65,13 +79,15 @@ jobs:
         repo: ${{ fromJson(needs.get-repos.outputs.repo-matrix) }}
 
     steps:
-      - name: Clone repo
-        env:
-          GH_TOKEN: ${{ secrets.GH_PAT_AUTH }}
-        run: |
-          repo_url="${{ matrix.repo }}"
-          clone_url="${repo_url/https:\/\//https://$GH_TOKEN@}"
-          git clone "$clone_url" repo
+      # Each matrix job mints its own token (App tokens expire after 1 hour)
+      - name: Get GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.COPIER_APP_ID }}
+          private-key: ${{ secrets.COPIER_APP_KEY }}
+          owner: ${{ env.ORG }}
+          github-api-url: https://${{ env.GHE_HOST }}/api/v3
 
       - name: Install dependencies
         run: |
@@ -80,22 +96,35 @@ jobs:
           pipx install uv
           /home/runner/.local/bin/uv tool install copier
 
-      - name: Configure git
+      - name: Clone repo
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          repo_url="${{ matrix.repo }}"
+          clone_url="${repo_url/https:\/\//https://x-access-token:$GH_TOKEN@}"
+          git clone "$clone_url" repo
+
+      - name: Configure git as the GitHub App bot
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
         run: |
           cd repo
-          git config user.name "copier-bot"
-          git config user.email "copier-bot@eloko.co.uk"
+          bot_id=$(gh api "users/${APP_SLUG}%5Bbot%5D" --hostname "$GHE_HOST" \
+            -H "Authorization: Bearer $GH_TOKEN" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${bot_id}+${APP_SLUG}[bot]@noreply.${GHE_HOST}"
 
       - name: Run Copier Update
         env:
-          GH_TOKEN: ${{ secrets.GH_PAT_AUTH }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
 
           # Use manual input.tag else use latest tag
           TEMPLATE_REF: ${{ inputs.tag || github.event.release.tag_name }}
 
           # Uses git's insteadOf method to swap one value for another so copier uses the destinations copier answers instead of a tmp file (which caused out of sync _commit versioning)
           GIT_CONFIG_COUNT: "1"
-          GIT_CONFIG_KEY_0: "url.https://${{ secrets.GH_PAT_AUTH }}@github.eloko.co.uk/.insteadOf"
+          GIT_CONFIG_KEY_0: "url.https://x-access-token:${{ steps.app-token.outputs.token }}@github.eloko.co.uk/.insteadOf"
           GIT_CONFIG_VALUE_0: "git@github.eloko.co.uk:"
         run: |
           cd repo
@@ -157,9 +186,9 @@ jobs:
           default_branch=$(git remote show origin | grep 'HEAD branch' | awk '{print $NF}')
           project_name=$(basename -s .git "${{ matrix.repo }}")
 
-          gh api repos/ORG4/"$project_name"/pulls \
-            --hostname github.eloko.co.uk \
-            -H "Authorization: Bearer ${{ secrets.GH_PAT_AUTH }}" \
+          gh api "repos/$ORG/$project_name/pulls" \
+            --hostname "$GHE_HOST" \
+            -H "Authorization: Bearer $GH_TOKEN" \
             -f title="$title" \
             -f head="$branch" \
             -f base="$default_branch" \
