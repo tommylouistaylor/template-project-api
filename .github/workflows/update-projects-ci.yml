@@ -28,8 +28,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GH_PAT_AUTH }}
         run: |
-          repos=$(gh api orgs/ORG4/repos --hostname github.eloko.co.uk --paginate \
-            --jq '[.[] | select(.archived == false and .fork == false) | .clone_url]')
+          repos=$(gh api orgs/ORG4/repos --hostname github.eloko.co.uk \
+          -H "Authorization: Bearer ${{ secrets.GH_PAT_AUTH }}" --paginate \
+          --jq '[.[] | select(.archived == false and .fork == false) | .clone_url]')
 
           filtered_repos="[]"
             
@@ -157,6 +158,7 @@ jobs:
 
           gh api repos/ORG4/"$project_name"/pulls \
             --hostname github.eloko.co.uk \
+            -H "Authorization: Bearer ${{ secrets.GH_PAT_AUTH }}" \
             -f title="$title" \
             -f head="$branch" \
             -f base="$default_branch" \
